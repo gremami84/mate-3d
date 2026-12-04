@@ -3,59 +3,95 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { WaterJet } from './water.js'
 
 /**
- * Guion de la escena. Las posiciones están pensadas para una cámara a la
- * derecha del texto (desktop); en mobile se encuadra centrado y más lejos.
- * Todas las tomas dejan la base de los objetos por encima del HUD.
+ * Coreografía continua. Cada pose es un hito del scroll (portada + 6 gestos);
+ * entre hitos se interpola con una curva suave, así el movimiento acompaña
+ * al scroll en lugar de saltar.
+ *
+ * Un solo mate en toda la escena. El termo entra, se inclina y se retira.
  */
-const CHOREOGRAPHY = [
+const POSES_DESKTOP = [
   {
-    id: 'portada',
     camera: { pos: [0.15, 1.55, 3.8], look: [0.05, 0.7, 0] },
     mate: { pos: [-0.5, 0, 0.25], rot: [0, -0.3, 0] },
     termo: { pos: [0.8, 0, -0.6], rot: [0, 0.24, 0] },
   },
   {
-    id: 'yerba',
     camera: { pos: [0.55, 1.3, 3.15], look: [0.1, 0.56, 0] },
     mate: { pos: [-0.12, 0, 0.22], rot: [0, 0.12, 0] },
     termo: { pos: [0.64, 0, -1.35], rot: [0, 0.25, 0] },
   },
   {
-    id: 'montanita',
     camera: { pos: [-0.62, 1.45, 3.25], look: [0.1, 0.6, 0] },
     mate: { pos: [-0.1, 0, 0.18], rot: [0, -0.55, 0.12] },
     termo: { pos: [0.85, 0, -1.2], rot: [0, 0.2, 0] },
   },
   {
-    id: 'agua-tibia',
     camera: { pos: [0.55, 1.85, 4.0], look: [0.15, 0.75, 0] },
     mate: { pos: [0.25, 0, 0.15], rot: [0, 0.2, -0.08] },
+    // el termo queda arriba y a la izquierda, con el pico fuera de la boca
     termo: { pos: [-0.55, 0.55, 0.1], rot: [0, 0.02, -1.02] },
-    water: 1,
   },
   {
-    id: 'bombilla',
     camera: { pos: [-0.65, 1.2, 3.35], look: [0.1, 0.6, 0] },
     mate: { pos: [0.05, 0, 0.2], rot: [0, 0.5, -0.12] },
     termo: { pos: [0.64, 0, -1.35], rot: [0, 0.2, 0] },
   },
   {
-    id: 'ceba',
     camera: { pos: [-0.5, 1.7, 3.95], look: [0.1, 0.78, 0] },
     mate: { pos: [0.3, 0, 0.1], rot: [0, -0.1, 0.06] },
     termo: { pos: [-0.62, 0.58, 0.08], rot: [0, 0, -1.05] },
-    water: 1,
   },
   {
-    id: 'compartir',
-    camera: { pos: [0.24, 1.55, 4.2], look: [0.15, 0.45, 0] },
-    mate: { pos: [-0.05, 0, 0.75], rot: [0, 0.35, 0] },
-    mate2: { pos: [0.62, 0, -0.15], rot: [0, -0.25, 0], scale: 1 },
-    termo: { pos: [1.4, 0, -1.6], rot: [0, 0.2, 0] },
+    camera: { pos: [0.15, 1.5, 4.1], look: [0.15, 0.62, 0] },
+    mate: { pos: [0.05, 0, 0.25], rot: [0, 0.3, 0] },
+    termo: { pos: [1.0, 0, -1.6], rot: [0, 0.2, 0] },
   },
 ]
 
-const MATE_2_HIDDEN = { pos: [0.62, 0, -0.15], rot: [0, -0.25, 0], scale: 0.001 }
+/**
+ * Portrait: el encuadre es vertical y la hoja de papel tapa el 40 % inferior.
+ * El termo se inclina hacia la cámara (eje X) para no cruzar el cuerpo por
+ * delante de la boca del mate.
+ */
+const POSES_COMPACT = [
+  {
+    camera: { pos: [0.15, 1.3, 5.3], look: [0.0, 0.25, 0] },
+    mate: { pos: [0.05, 0, 0.25], rot: [0, -0.12, 0] },
+    termo: { pos: [-0.55, 0, -1.5], rot: [0, 0.12, 0] },
+  },
+  {
+    camera: { pos: [0.3, 1.15, 4.8], look: [0.02, 0.18, 0.05] },
+    mate: { pos: [-0.02, 0, 0.25], rot: [0, 0.06, 0] },
+    termo: { pos: [-0.5, 0, -1.6], rot: [0, 0.15, 0] },
+  },
+  {
+    camera: { pos: [-0.3, 1.25, 4.8], look: [0.02, 0.2, 0.05] },
+    mate: { pos: [-0.02, 0, 0.22], rot: [0, -0.5, 0.16] },
+    termo: { pos: [-0.55, 0, -1.5], rot: [0, 0.12, 0] },
+  },
+  {
+    camera: { pos: [0.35, 1.5, 4.9], look: [0.08, 0.5, 0.05] },
+    mate: { pos: [0.2, 0, 0.3], rot: [0, 0.15, -0.05] },
+    termo: { pos: [-0.2, 0.7, -0.4], rot: [1.0, 0, -0.12] },
+  },
+  {
+    camera: { pos: [-0.35, 1.0, 4.6], look: [0.0, 0.15, 0.05] },
+    mate: { pos: [0.0, 0, 0.25], rot: [0, 0.5, -0.1] },
+    termo: { pos: [-0.55, 0, -1.5], rot: [0, 0.12, 0] },
+  },
+  {
+    camera: { pos: [0.3, 1.45, 4.9], look: [0.05, 0.42, 0.05] },
+    mate: { pos: [0.2, 0, 0.3], rot: [0, -0.05, 0.05] },
+    termo: { pos: [-0.15, 0.72, -0.3], rot: [1.02, 0, -0.06] },
+  },
+  {
+    camera: { pos: [0.15, 1.4, 5.2], look: [0.05, 0.3, 0] },
+    mate: { pos: [0.05, 0, 0.3], rot: [0, 0.28, 0] },
+    termo: { pos: [0.65, 0, -1.6], rot: [0, 0.2, 0] },
+  },
+]
+
+const POSE_COUNT = POSES_DESKTOP.length
 
 const damp = (current, target, lambda, dt) =>
   current + (target - current) * (1 - Math.exp(-lambda * dt))
@@ -64,6 +100,8 @@ const smoothstep = (edge0, edge1, value) => {
   const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)))
   return t * t * (3 - 2 * t)
 }
+
+const lerp = (a, b, t) => a + (b - a) * t
 
 export class Stage {
   constructor(canvas) {
@@ -90,25 +128,26 @@ export class Stage {
 
     this.scene = new THREE.Scene()
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 30)
-    this.camera.position.set(0, 1.5, 3.4)
+    this.camera.position.set(0, 1.5, 3.8)
 
     this.clock = new THREE.Clock()
     this.elapsed = 0
-
-    this.step = 0
+    this.phase = 0
+    this.phaseTarget = 0
     this.ready = false
     this.running = false
     this.visible = true
+    this.compact = false
+    this.framingOffset = -0.56
+    this.distanceScale = 1
 
     this.mateState = { pos: new THREE.Vector3(), rot: new THREE.Vector3() }
     this.mateTarget = { pos: new THREE.Vector3(), rot: new THREE.Vector3() }
     this.thermoState = { pos: new THREE.Vector3(), rot: new THREE.Vector3() }
     this.thermoTarget = { pos: new THREE.Vector3(), rot: new THREE.Vector3() }
-    this.mate2State = { pos: new THREE.Vector3(), rot: new THREE.Vector3(), scale: 0 }
-    this.mate2Target = { pos: new THREE.Vector3(), rot: new THREE.Vector3(), scale: 0 }
     this.lookCurrent = new THREE.Vector3(0.1, 0.7, 0)
     this.lookTarget = new THREE.Vector3(0.1, 0.7, 0)
-    this.cameraBase = new THREE.Vector3(0.2, 1.5, 3.45)
+    this.cameraBase = new THREE.Vector3(0.2, 1.5, 3.8)
     this.pointer = { x: 0, y: 0 }
     this.pointerSmooth = { x: 0, y: 0 }
 
@@ -129,6 +168,7 @@ export class Stage {
 
     this._observeSize()
     this._onResize()
+    this.setPhase(0, { immediate: true })
 
     if (!this.reducedMotion) {
       window.addEventListener('pointermove', this._onPointerMove, { passive: true })
@@ -166,7 +206,6 @@ export class Stage {
     key.shadow.normalBias = 0.02
     key.shadow.radius = 4
     this.scene.add(key)
-    this.keyLight = key
 
     const fill = new THREE.DirectionalLight(0xa9bfcc, 0.85)
     fill.position.set(-3.6, 2.4, 2.6)
@@ -175,9 +214,6 @@ export class Stage {
     const rim = new THREE.DirectionalLight(0xffd6a8, 1.15)
     rim.position.set(-1.2, 2.2, -3.8)
     this.scene.add(rim)
-
-    this.keyLight.target.position.set(0.1, 0.6, 0)
-    this.scene.add(this.keyLight.target)
   }
 
   _buildFloor() {
@@ -210,18 +246,26 @@ export class Stage {
 
     const aspect = width / height
     this.camera.aspect = aspect
-    this.isDesktop = width >= 900
-    this.camera.fov = this.isDesktop ? 32 : 36
-    this.distanceScale = this.isDesktop ? (aspect < 1.45 ? 1.18 : 1) : 1.06
-    this.framingOffset = this.isDesktop ? (aspect < 1.45 ? -0.62 : -0.56) : 0
-    this.camera.updateProjectionMatrix()
+    this.compact = aspect < 1.2
+    this.camera.fov = this.compact ? 34 : 32
 
-    if (this.ready) {
-      this.camera.position
-        .copy(this.cameraBase)
-        .setX(this.cameraBase.x + this.framingOffset)
-      this.camera.position.z = this.cameraBase.z * this.distanceScale
+    if (this.compact) {
+      this.framingOffset = 0
+      this.distanceScale = 1
+    } else if (aspect > 1.9) {
+      // landscape de teléfono: el texto vive en la franja izquierda
+      this.framingOffset = -0.95
+      this.distanceScale = 1
+    } else if (aspect < 1.45) {
+      this.framingOffset = -0.62
+      this.distanceScale = 1.18
+    } else {
+      this.framingOffset = -0.56
+      this.distanceScale = 1
     }
+
+    this.camera.updateProjectionMatrix()
+    this.setPhase(this.phaseTarget, { immediate: true })
   }
 
   /* ---------------------------------------------------------------- data */
@@ -231,14 +275,8 @@ export class Stage {
     this.thermo = termo
 
     this.matePivot = mate.pivot
-    this.mate2Pivot = mate.pivot.clone(true)
-    this.mate2Pivot.name = 'mate-2'
     this.thermoPivot = termo.pivot
-
-    this.scene.add(this.matePivot, this.thermoPivot, this.mate2Pivot)
-
-    this.mate2Pivot.visible = false
-    this.mate2Pivot.scale.setScalar(0.001)
+    this.scene.add(this.matePivot, this.thermoPivot)
 
     this.shadowMate = this._buildContactShadow(this.matePivot, mate.radius ?? 0.36, 0.34)
     this.shadowThermo = this._buildContactShadow(
@@ -246,16 +284,9 @@ export class Stage {
       (termo.radius ?? 0.2) * 1.15,
       0.34,
     )
-    this.mate2Shadow = this._buildContactShadow(
-      this.mate2Pivot,
-      mate.radius ?? 0.36,
-      0.34,
-    )
-
-    this.mate2Shadow.visible = false
 
     this.ready = true
-    this.setStep(this.step, { immediate: true })
+    this.setPhase(this.phaseTarget, { immediate: true })
   }
 
   _buildContactShadow(parent, radius, opacity) {
@@ -278,33 +309,49 @@ export class Stage {
     return mesh
   }
 
-  setStep(index, { immediate = false } = {}) {
-    this.step = index
-    const config = CHOREOGRAPHY[index] ?? CHOREOGRAPHY[0]
+  /* -------------------------------------------------------------- scroll */
 
-    setTarget(this.mateTarget, config.mate)
-    setTarget(this.thermoTarget, config.termo)
+  /**
+   * Recibe la fase continua: 0 = portada, 6 = último gesto.
+   */
+  setPhase(phase, { immediate = false } = {}) {
+    const poses = this.compact ? POSES_COMPACT : POSES_DESKTOP
+    const clamped = Math.min(POSE_COUNT - 1, Math.max(0, phase))
+    this.phaseTarget = clamped
 
-    const mate2 = config.mate2 ?? MATE_2_HIDDEN
-    this.mate2Target.pos.set(...mate2.pos)
-    this.mate2Target.rot.set(...mate2.rot)
-    this.mate2Target.scale = mate2.scale ?? 0.001
+    const index = Math.min(Math.floor(clamped), POSE_COUNT - 2)
+    const raw = clamped - index
+    const t = raw * raw * (3 - 2 * raw)
+    const from = poses[index]
+    const to = poses[index + 1]
 
-    this.cameraBase.set(...config.camera.pos)
-    this.lookTarget.set(...config.camera.look)
-    this.water.setIntensity(config.water ?? 0)
+    this.cameraBase.set(
+      lerp(from.camera.pos[0], to.camera.pos[0], t),
+      lerp(from.camera.pos[1], to.camera.pos[1], t),
+      lerp(from.camera.pos[2], to.camera.pos[2], t),
+    )
+    this.lookTarget.set(
+      lerp(from.camera.look[0], to.camera.look[0], t),
+      lerp(from.camera.look[1], to.camera.look[1], t),
+      lerp(from.camera.look[2], to.camera.look[2], t),
+    )
 
-    if (immediate || !this.ready) {
-      copyTargetToState(this.mateState, this.mateTarget)
-      copyTargetToState(this.thermoState, this.thermoTarget)
-      copyTargetToState(this.mate2State, this.mate2Target)
+    setPose(this.mateTarget, from.mate, to.mate, t)
+    setPose(this.thermoTarget, from.termo, to.termo, t)
+
+    this.water.setIntensity(waterAt(clamped))
+
+    if (immediate) {
+      this.phase = clamped
+      this.mateState.pos.copy(this.mateTarget.pos)
+      this.mateState.rot.copy(this.mateTarget.rot)
+      this.thermoState.pos.copy(this.thermoTarget.pos)
+      this.thermoState.rot.copy(this.thermoTarget.rot)
       this.lookCurrent.copy(this.lookTarget)
-      this.camera.position
-        .copy(this.cameraBase)
-        .setX(this.cameraBase.x + this.framingOffset)
+      this.camera.position.copy(this.cameraBase)
       this.camera.position.z = this.cameraBase.z * this.distanceScale
+      this.camera.position.x = this.cameraBase.x + this.framingOffset
       this._applyTransforms()
-      return
     }
   }
 
@@ -324,15 +371,6 @@ export class Stage {
       this.thermoState.rot.y,
       this.thermoState.rot.z,
     )
-
-    this.mate2Pivot.position.copy(this.mate2State.pos)
-    this.mate2Pivot.rotation.set(
-      this.mate2State.rot.x,
-      this.mate2State.rot.y,
-      this.mate2State.rot.z,
-    )
-    this.mate2Pivot.scale.setScalar(Math.max(0.001, this.mate2State.scale))
-    this.mate2Pivot.visible = this.mate2State.scale > 0.03
   }
 
   /* ---------------------------------------------------------------- loop */
@@ -357,35 +395,43 @@ export class Stage {
     const dt = Math.min(this.clock.getDelta(), 0.05)
     this.elapsed += dt * (this.reducedMotion ? 0.4 : 1)
 
-    const camLambda = this.reducedMotion ? 1000 : 4.4
-    const objLambda = this.reducedMotion ? 1000 : 5.4
+    const smoothing = this.reducedMotion ? 1000 : 5.4
+    const camSmoothing = this.reducedMotion ? 1000 : 4.4
 
     if (this.ready) {
-      this.mateState.pos.lerp(this.mateTarget.pos, 1 - Math.exp(-objLambda * dt))
-      this.mateState.rot.x = damp(this.mateState.rot.x, this.mateTarget.rot.x, objLambda, dt)
-      this.mateState.rot.y = damp(this.mateState.rot.y, this.mateTarget.rot.y, objLambda, dt)
-      this.mateState.rot.z = damp(this.mateState.rot.z, this.mateTarget.rot.z, objLambda, dt)
+      this.mateState.pos.lerp(this.mateTarget.pos, 1 - Math.exp(-smoothing * dt))
+      this.mateState.rot.x = damp(this.mateState.rot.x, this.mateTarget.rot.x, smoothing, dt)
+      this.mateState.rot.y = damp(this.mateState.rot.y, this.mateTarget.rot.y, smoothing, dt)
+      this.mateState.rot.z = damp(this.mateState.rot.z, this.mateTarget.rot.z, smoothing, dt)
 
-      this.thermoState.pos.lerp(this.thermoTarget.pos, 1 - Math.exp(-objLambda * dt))
-      this.thermoState.rot.x = damp(this.thermoState.rot.x, this.thermoTarget.rot.x, objLambda, dt)
-      this.thermoState.rot.y = damp(this.thermoState.rot.y, this.thermoTarget.rot.y, objLambda, dt)
-      this.thermoState.rot.z = damp(this.thermoState.rot.z, this.thermoTarget.rot.z, objLambda, dt)
-
-      this.mate2State.pos.lerp(this.mate2Target.pos, 1 - Math.exp(-objLambda * dt))
-      this.mate2State.rot.x = damp(this.mate2State.rot.x, this.mate2Target.rot.x, objLambda, dt)
-      this.mate2State.rot.y = damp(this.mate2State.rot.y, this.mate2Target.rot.y, objLambda, dt)
-      this.mate2State.rot.z = damp(this.mate2State.rot.z, this.mate2Target.rot.z, objLambda, dt)
-      this.mate2State.scale = damp(this.mate2State.scale, this.mate2Target.scale, 6, dt)
+      this.thermoState.pos.lerp(this.thermoTarget.pos, 1 - Math.exp(-smoothing * dt))
+      this.thermoState.rot.x = damp(
+        this.thermoState.rot.x,
+        this.thermoTarget.rot.x,
+        smoothing,
+        dt,
+      )
+      this.thermoState.rot.y = damp(
+        this.thermoState.rot.y,
+        this.thermoTarget.rot.y,
+        smoothing,
+        dt,
+      )
+      this.thermoState.rot.z = damp(
+        this.thermoState.rot.z,
+        this.thermoTarget.rot.z,
+        smoothing,
+        dt,
+      )
 
       this._applyTransforms()
     }
 
-    // cámara
     const targetX = this.cameraBase.x + this.framingOffset
     const targetY = this.cameraBase.y
     const targetZ = this.cameraBase.z * this.distanceScale
     const lookX = this.lookTarget.x + this.framingOffset
-    const camLerp = 1 - Math.exp(-camLambda * dt)
+    const camLerp = 1 - Math.exp(-camSmoothing * dt)
 
     this.camera.position.x += (targetX - this.camera.position.x) * camLerp
     this.camera.position.y += (targetY - this.camera.position.y) * camLerp
@@ -394,17 +440,16 @@ export class Stage {
     this.lookCurrent.y += (this.lookTarget.y - this.lookCurrent.y) * camLerp
     this.lookCurrent.z += (this.lookTarget.z - this.lookCurrent.z) * camLerp
 
-    // parallax de puntero muy contenido
+    // parallax muy contenido, sólo puntero fino y sin movimiento reducido
     if (!this.reducedMotion) {
       this.pointerSmooth.x = damp(this.pointerSmooth.x, this.pointer.x, 3.2, dt)
       this.pointerSmooth.y = damp(this.pointerSmooth.y, this.pointer.y, 3.2, dt)
     }
-    this.camera.position.x += this.pointerSmooth.x * 0.09
-    this.camera.position.y += this.pointerSmooth.y * 0.05
+    this.camera.position.x += this.pointerSmooth.x * 0.07
+    this.camera.position.y += this.pointerSmooth.y * 0.04
 
     this.camera.lookAt(this.lookCurrent)
-    this.camera.fov +=
-      ((this.isDesktop ? 32 : 36) - this.camera.fov) * camLerp
+    this.camera.fov += ((this.compact ? 34 : 32) - this.camera.fov) * camLerp
     this.camera.updateProjectionMatrix()
 
     if (this.ready) {
@@ -419,8 +464,6 @@ export class Stage {
     const mate = this.matePivot
     this.shadowMate.position.x = mate.position.x
     this.shadowMate.position.z = mate.position.z
-    const scaleMate = 1 + mate.position.y * 0.15
-    this.shadowMate.scale.setScalar(scaleMate)
 
     const thermo = this.thermoPivot
     this.shadowThermo.position.x = thermo.position.x
@@ -428,13 +471,6 @@ export class Stage {
     const lift = smoothstep(0, 0.6, thermo.position.y)
     this.shadowThermo.material.opacity = 0.3 * (1 - lift * 0.55)
     this.shadowThermo.scale.setScalar(1 + lift * 0.35)
-
-    this.mate2Shadow.visible = this.mate2Pivot.visible
-    if (this.mate2Pivot.visible) {
-      this.mate2Shadow.position.x = this.mate2Pivot.position.x
-      this.mate2Shadow.position.z = this.mate2Pivot.position.z
-      this.mate2Shadow.material.opacity = 0.34 * smoothstep(0.2, 1, this.mate2State.scale)
-    }
   }
 
   _updateWater(dt) {
@@ -486,15 +522,23 @@ export class Stage {
 
 /* ------------------------------------------------------------------ utils */
 
-function setTarget(state, config) {
-  state.pos.set(...config.pos)
-  state.rot.set(...config.rot)
+function setPose(target, from, to, t) {
+  target.pos.set(
+    lerp(from.pos[0], to.pos[0], t),
+    lerp(from.pos[1], to.pos[1], t),
+    lerp(from.pos[2], to.pos[2], t),
+  )
+  target.rot.set(
+    lerp(from.rot[0], to.rot[0], t),
+    lerp(from.rot[1], to.rot[1], t),
+    lerp(from.rot[2], to.rot[2], t),
+  )
 }
 
-function copyTargetToState(state, target) {
-  state.pos.copy(target.pos)
-  state.rot.copy(target.rot)
-  if (target.scale !== undefined) state.scale = target.scale
+function waterAt(phase) {
+  const first = 1 - Math.abs(phase - 3) / 0.55
+  const second = 1 - Math.abs(phase - 5) / 0.45
+  return Math.min(1, Math.max(0, smoothstep(0, 1, first), smoothstep(0, 1, second)))
 }
 
 let shadowTexture

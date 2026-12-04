@@ -1,4 +1,3 @@
-import { STEPS, STEP_COUNT } from './steps.js'
 import { loadVessels } from './models.js'
 import { Stage } from './stage.js'
 
@@ -7,21 +6,7 @@ const els = {
   canvas: document.getElementById('scene'),
   stage: document.getElementById('stage'),
   stageFallback: document.getElementById('stage-fallback'),
-  cover: document.getElementById('cover'),
-  steps: document.getElementById('steps'),
-  stepNumber: document.getElementById('step-number'),
-  stepKicker: document.getElementById('step-kicker'),
-  stepTitle: document.getElementById('step-title'),
-  stepBody: document.getElementById('step-body'),
-  stepTipText: document.getElementById('step-tip-text'),
-  counterNow: document.getElementById('counter-now'),
-  rail: document.getElementById('rail'),
-  hud: document.getElementById('hud'),
-  prev: document.getElementById('prev'),
-  next: document.getElementById('next'),
-  progress: document.getElementById('progress'),
-  live: document.getElementById('live'),
-  start: document.getElementById('start'),
+  story: document.getElementById('story'),
   loader: document.getElementById('loader'),
   loaderLabel: document.getElementById('loader-label'),
   loaderBar: document.getElementById('loader-bar'),
@@ -32,118 +17,15 @@ const els = {
   credits: document.getElementById('credits'),
 }
 
+const CHAPTERS = 7 // portada + 6 gestos
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-const PAD = (value) => String(value).padStart(2, '0')
 
 let stage = null
-let current = 0
-let lastNav = 0
-let panelTimer = 0
+let scrollY = 0
+let maxScroll = 0
+let lastToast = 0
 let toastTimer = 0
-
-/* ------------------------------------------------------------------ rail */
-
-function buildRail() {
-  const fragment = document.createDocumentFragment()
-  STEPS.forEach((step, index) => {
-    if (index === 0) return
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.dataset.step = String(index)
-    button.setAttribute('aria-label', `Ir al paso ${index}: ${step.title}`)
-    button.innerHTML = `
-      <span class="rail__label">${escapeHtml(step.label)}</span>
-      <span class="rail__num">${PAD(index)}</span>
-      <span class="rail__tick" aria-hidden="true"></span>
-    `
-    button.addEventListener('click', () => goTo(index))
-    fragment.append(button)
-  })
-  els.rail.append(fragment)
-}
-
-/* --------------------------------------------------------- render / state */
-
-function setStepUI(index, { instant = false } = {}) {
-  const onCover = index === 0
-  document.body.dataset.view = onCover ? 'cover' : 'step'
-
-  els.cover.hidden = !onCover
-  els.steps.hidden = onCover
-  els.hud.hidden = onCover
-  els.counterNow.textContent = onCover ? '00' : PAD(index)
-
-  for (const button of els.rail.querySelectorAll('button')) {
-    const isCurrent = Number(button.dataset.step) === index
-    if (isCurrent) button.setAttribute('aria-current', 'step')
-    else button.removeAttribute('aria-current')
-  }
-
-  const progress = onCover ? 0 : (index / STEP_COUNT) * 100
-  els.progress.style.width = `${progress}%`
-
-  if (onCover) {
-    els.live.textContent = ''
-    updateHash(0)
-    return
-  }
-
-  const step = STEPS[index]
-  els.next.querySelector('.btn__label').textContent =
-    index === STEP_COUNT ? 'Volver al inicio' : 'Siguiente'
-  els.next.setAttribute(
-    'aria-label',
-    index === STEP_COUNT ? 'Volver a la portada' : 'Ir al paso siguiente',
-  )
-
-  const paint = () => {
-    els.stepNumber.textContent = PAD(index)
-    els.stepKicker.textContent = step.kicker
-    els.stepTitle.textContent = step.title
-    els.stepBody.textContent = step.body
-    els.stepTipText.textContent = step.tip
-    els.steps.dataset.step = step.id
-  }
-
-  window.clearTimeout(panelTimer)
-  if (instant || prefersReducedMotion.matches) {
-    els.steps.classList.remove('is-changing')
-    paint()
-  } else {
-    els.steps.classList.add('is-changing')
-    panelTimer = window.setTimeout(() => {
-      paint()
-      els.steps.classList.remove('is-changing')
-    }, 170)
-  }
-
-  els.live.textContent = `Paso ${index} de ${STEP_COUNT}: ${step.title}`
-  updateHash(index)
-}
-
-function updateHash(index) {
-  const nextHash = index === 0 ? ' ' : `#paso-${index}`
-  const currentHash = window.location.hash
-  if (index === 0 && (currentHash === '' || currentHash === '#')) return
-  if (currentHash === nextHash) return
-  try {
-    history.replaceState(null, '', index === 0 ? window.location.pathname + window.location.search : nextHash)
-  } catch {
-    /* file:// puede bloquear replaceState; no es crítico */
-  }
-}
-
-function goTo(index, { instant = false } = {}) {
-  const target = Math.max(0, Math.min(STEP_COUNT, index))
-  if (target === current && !instant) return
-
-  current = target
-  lastNav = performance.now()
-  setStepUI(target, { instant })
-  stage?.setStep(target, { immediate: instant })
-}
-
-/* ---------------------------------------------------------------- loader */
+let hasRevealed = false
 
 function setLoading(progress) {
   const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100)
@@ -165,6 +47,9 @@ function finishLoading() {
 }
 
 function showToast(message, duration = 9000) {
+  const now = Date.now()
+  if (now - lastToast < 4000) return // anti-spam
+  lastToast = now
   els.toastText.textContent = message
   els.toast.hidden = false
   window.clearTimeout(toastTimer)
@@ -173,54 +58,76 @@ function showToast(message, duration = 9000) {
   }, duration)
 }
 
-/* ------------------------------------------------------------------- boot */
+function measureScroll() {
+  const story = els.story
+  const doc = document.documentElement
+  const storyTop = story.offsetTop
+  const storyHeight = story.offsetHeight
+  const viewport = window.innerHeight
+  maxScroll = storyTop + storyHeight - viewport
+  if (maxScroll < 0) maxScroll = 0
+}
 
-function readHashStep() {
-  const match = /#paso-(\d)/.exec(window.location.hash)
-  if (!match) return 0
-  const index = Number(match[1])
-  return Number.isFinite(index) ? Math.max(0, Math.min(STEP_COUNT, index)) : 0
+function onScroll() {
+  scrollY = window.scrollY
+  const progress = maxScroll > 0 ? Math.min(1, scrollY / maxScroll) : 0
+  const phase = progress * (CHAPTERS - 1)
+
+  // reveal body classes
+  if (!hasRevealed && progress > 0.02) {
+    hasRevealed = true
+    document.body.classList.add('has-reveal')
+  }
+  document.body.classList.toggle('is-scrolled', progress > 0.08)
+
+  // actualizar fase de la escena
+  stage?.setPhase(phase)
+
+  // visibilidad de capítulos (IntersectionObserver fallback simple)
+  const chapters = document.querySelectorAll('[data-chapter]')
+  chapters.forEach((chapter, index) => {
+    const rect = chapter.getBoundingClientRect()
+    const isVisible = rect.top < window.innerHeight * 0.6 && rect.bottom > window.innerHeight * 0.15
+    chapter.classList.toggle('is-visible', isVisible)
+  })
+}
+
+function onResize() {
+  measureScroll()
+  onScroll()
 }
 
 async function boot() {
-  buildRail()
-
-  current = readHashStep()
-  setStepUI(current, { instant: true })
-
   try {
     stage = new Stage(els.canvas)
-    stage.setStep(current, { immediate: true })
+    stage.setPhase(0, { immediate: true })
     stage.start()
   } catch (error) {
     console.warn('[mate] WebGL no disponible:', error)
     els.canvas.hidden = true
     els.stageFallback.hidden = false
     finishLoading()
-    showToast('No pudimos iniciar la escena 3D. El manual funciona igual paso a paso.')
+    showToast('No pudimos iniciar la escena 3D. El manual sigue funcionando como texto.')
     return
   }
 
-  const handleContextLost = (event) => {
+  window.addEventListener('webglcontextlost', (event) => {
     event.preventDefault()
-    stage?.stop()
     els.canvas.hidden = true
     els.stageFallback.hidden = false
-    showToast('La escena 3D se interrumpió. Podés seguir leyendo y navegando los pasos.')
-  }
-  els.canvas.addEventListener('webglcontextlost', handleContextLost, false)
-  window.addEventListener('webglcontextlost', handleContextLost, false)
+    showToast('La escena 3D se interrumpió. Podés seguir leyendo el manual.')
+  })
 
   setLoading(0.04)
 
   try {
     const { mate, termo, failures } = await loadVessels({ onProgress: setLoading })
     stage.setData({ mate, termo })
-    stage.setStep(current, { immediate: true })
+    stage.setPhase(0, { immediate: true })
     finishLoading()
 
     if (failures.length > 0) {
-      const names = failures.map((failure) => failure.file).join(' y ')
+      const names = failures.map((f) => f.file).join(' y ')
       showToast(
         `No encontramos ${names} en /models. Mostramos una vista esquemática para que el manual siga funcionando.`,
       )
@@ -231,130 +138,28 @@ async function boot() {
     finishLoading()
     showToast('Hubo un problema al cargar los modelos 3D. El manual sigue disponible.')
   }
-}
 
-/* ------------------------------------------------------------- navegación */
+  // medición inicial + listener
+  measureScroll()
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onResize, { passive: true })
 
-els.start.addEventListener('click', () => goTo(1))
+  // créditos
+  els.credits.addEventListener('click', () => {
+    showToast(
+      'Modelos 3D: «Mate argentino» de fer... (CC BY 4.0) y «Modified Thermos» de Console Art Cybernetic, vía Sketchfab. Escena, agua y tipografía armadas para este manual.',
+      14000,
+    )
+  })
 
-els.next.addEventListener('click', () => {
-  if (current >= STEP_COUNT) goTo(0)
-  else goTo(current + 1)
-})
-
-els.prev.addEventListener('click', () => goTo(current - 1))
-
-document.addEventListener('keydown', (event) => {
-  if (event.metaKey || event.ctrlKey || event.altKey) return
-  const tag = event.target?.tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
-
-  if (event.key === 'ArrowRight' || event.key === 'PageDown') {
-    event.preventDefault()
-    if (current < STEP_COUNT) goTo(current + 1)
-  } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
-    event.preventDefault()
-    if (current > 0) goTo(current - 1)
-  } else if (event.key === 'Home' && current !== 0) {
-    event.preventDefault()
-    goTo(0)
-  } else if (event.key === 'End') {
-    event.preventDefault()
-    goTo(STEP_COUNT)
-  }
-})
-
-/* Rueda: solo desktop, con umbral y enfriamiento para no saltar pasos. */
-let wheelAccumulator = 0
-window.addEventListener(
-  'wheel',
-  (event) => {
-    if (window.innerWidth < 900) return
-    if (document.documentElement.scrollHeight > window.innerHeight + 4) return
-    if (Math.abs(event.deltaY) < 4) return
-    const now = performance.now()
-    wheelAccumulator += event.deltaY
-    if (now - lastNav < 750) return
-    if (Math.abs(wheelAccumulator) < 28) return
-
-    const direction = Math.sign(wheelAccumulator)
-    wheelAccumulator = 0
-    if (direction > 0 && current < STEP_COUNT) goTo(current + 1)
-    else if (direction < 0 && current > 0) goTo(current - 1)
-  },
-  { passive: true },
-)
-
-/* Swipe horizontal en mobile sobre la escena. */
-let touchStart = null
-els.stage.addEventListener(
-  'touchstart',
-  (event) => {
-    if (event.touches.length !== 1) return
-    const touch = event.touches[0]
-    touchStart = { x: touch.clientX, y: touch.clientY, time: performance.now() }
-  },
-  { passive: true },
-)
-els.stage.addEventListener(
-  'touchend',
-  (event) => {
-    if (!touchStart) return
-    const touch = event.changedTouches[0]
-    const dx = touch.clientX - touchStart.x
-    const dy = touch.clientY - touchStart.y
-    const elapsed = performance.now() - touchStart.time
-    touchStart = null
-    if (elapsed > 900) return
-    if (Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy) * 1.4) return
-    if (dx < 0 && current < STEP_COUNT) goTo(current + 1)
-    else if (dx > 0 && current > 0) goTo(current - 1)
-  },
-  { passive: true },
-)
-
-els.credits.addEventListener('click', () => {
-  showToast(
-    'Modelos 3D: «Mate argentino» de fer... (CC BY 4.0) y «Modified Thermos» de Console Art Cybernetic, vía Sketchfab. Escena, agua y tipografía armadas para este manual.',
-    14000,
-  )
-})
-
-els.toastClose.addEventListener('click', () => {
-  els.toast.hidden = true
-  window.clearTimeout(toastTimer)
-})
-
-window.addEventListener('hashchange', () => {
-  const index = readHashStep()
-  if (index !== current) goTo(index, { instant: false })
-})
-
-
-/* Debug útil y no invasivo para QA visual */
-window.__mateManual = {
-  goTo,
-  get current() {
-    return current
-  },
-  get stage() {
-    return stage
-  },
+  els.toastClose.addEventListener('click', () => {
+    els.toast.hidden = true
+    window.clearTimeout(toastTimer)
+  })
 }
 
 boot()
 
 /* ------------------------------------------------------------------ utils */
 
-function escapeHtml(value) {
-  return value.replace(/[&<>"']/g, (character) => {
-    const entities = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    }
-    return entities[character]
-  })
-}
+/* nada más */
