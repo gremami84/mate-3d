@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f3eadb" />
+    <meta name="theme-color" content="#e8ecea" />
     <meta name="color-scheme" content="light" />
-    <title>Cómo cebar un buen mate · Manual en 3D</title>
+    <title>ritual · Cómo cebar un buen mate</title>
     <meta
       name="description"
-      content="Un manual de cebado en scroll continuo: la yerba, la montañita, el agua tibia, la bombilla y la ronda, con una escena 3D que se mueve mientras leés."
+      content="Un ritual, paso a paso: la yerba, la montañita, el agua tibia, la bombilla, el cebado y la ronda."
     />
     <link rel="icon" type="image/svg+xml" href="/src/assets/favicon.svg" />
     <link rel="stylesheet" href="/src/styles.css" />
@@ -22,149 +22,80 @@
         <div class="stage__fallback" id="stage-fallback" hidden>
           <p class="stage__fallback-title">La escena 3D no está disponible</p>
           <p class="stage__fallback-body">
-            Tu navegador no pudo iniciar WebGL. El manual sigue funcionando como texto.
+            Tu navegador no pudo iniciar WebGL. El texto del ritual sigue disponible abajo.
           </p>
         </div>
       </div>
 
-      <div class="veil" aria-hidden="true"></div>
-
       <header class="topbar">
-        <p class="wordmark">mate<span aria-hidden="true">.</span></p>
-        <p class="topbar__meta">Manual de cebado</p>
-        <button class="topbar__credits" id="credits" type="button">Créditos</button>
+        <p class="brand">ritual</p>
+        <a class="home-link" href="#hero">Inicio</a>
       </header>
 
       <main class="story" id="story">
-        <section class="chapter chapter--hero" data-chapter aria-labelledby="hero-title">
+        <section class="chapter chapter--hero" data-chapter id="hero" aria-labelledby="hero-title">
           <div class="chapter__inner">
-            <p class="kicker">Un ritual de todos los días</p>
-            <h1 class="chapter__title chapter__title--hero" id="hero-title">
-              Cómo cebar<br /><em>un buen</em> mate.
-            </h1>
-            <p class="chapter__lede">
-              Seis gestos, un termo y la paciencia justa. Nada más: la yerba hace el resto.
-            </p>
-            <p class="scroll-cue" aria-hidden="true">
-              <span class="scroll-cue__line"></span>
-              Seguí bajando
-            </p>
+            <h1 class="chapter__title" id="hero-title">Cómo cebar un buen mate.</h1>
+            <p class="chapter__subtitle">Un ritual, paso a paso.</p>
+            <button class="btn btn--primary" id="start" type="button">Empezar</button>
+            <p class="scroll-hint" aria-hidden="true">Deslizá para continuar</p>
           </div>
         </section>
 
-        <section class="chapter" data-chapter aria-labelledby="yerba-title">
+        <section class="chapter" data-chapter id="yerba" aria-labelledby="yerba-title">
           <div class="chapter__inner">
-            <p class="kicker">El llenado</p>
-            <h2 class="chapter__title" id="yerba-title">Primero, la yerba</h2>
-            <p class="chapter__body">
-              Llená el mate hasta dos tercios. Si te pasás, el agua no tiene dónde moverse; si te
-              quedás corto, la cebada sale aguada y sin cuerpo.
-            </p>
-            <aside class="note">
-              <p class="note__label">Al margen</p>
-              <p class="note__text">
-                Un mate de calabaza nuevo pide un primer cebado con agua tibia y un rato de reposo.
-                Después, todo es más fácil.
-              </p>
-            </aside>
+            <h2 class="chapter__title" id="yerba-title">Primero, la yerba.</h2>
+            <p class="chapter__body">Llená tres cuartas partes del mate.</p>
           </div>
         </section>
 
-        <section class="chapter" data-chapter aria-labelledby="montanita-title">
+        <section class="chapter" data-chapter id="montanita" aria-labelledby="montanita-title">
           <div class="chapter__inner">
-            <p class="kicker">El hueco</p>
-            <h2 class="chapter__title" id="montanita-title">Hacé la montañita</h2>
-            <p class="chapter__body">
-              Incliná el mate y juntá la yerba contra una pared. Del otro lado tiene que quedar un
-              hueco limpio: ahí va a entrar la bombilla sin taparse.
-            </p>
-            <aside class="note">
-              <p class="note__label">Al margen</p>
-              <p class="note__text">
-                La inclinación va hacia el lado opuesto al que vas a cebar. Es el gesto que más
-                cambia el resultado.
-              </p>
-            </aside>
+            <h2 class="chapter__title" id="montanita-title">Hacé la montañita.</h2>
+            <p class="chapter__body">Tapá, agitá e incliná el mate. Dejá un hueco a un lado.</p>
           </div>
         </section>
 
-        <section class="chapter" data-chapter aria-labelledby="agua-title">
+        <section class="chapter" data-chapter id="agua" aria-labelledby="agua-title">
           <div class="chapter__inner">
-            <p class="kicker">El primer chorro</p>
-            <h2 class="chapter__title" id="agua-title">Un poco de agua tibia</h2>
-            <p class="chapter__body">
-              Echá agua tibia sobre el hueco, bien despacio. Solo un poco: la yerba la absorbe y se
-              acomoda. Si aparece espuma, no importa.
-            </p>
-            <aside class="note">
-              <p class="note__label">Al margen</p>
-              <p class="note__text">
-                Agua a 75–80 °C, nunca hirviendo. Si el termo está muy caliente, dejá que el agua
-                descanse un minuto.
-              </p>
-            </aside>
+            <h2 class="chapter__title" id="agua-title">Un poco de agua tibia.</h2>
+            <p class="chapter__body">Usá agua a unos 50 °C. Humedecé el hueco y dejá reposar.</p>
           </div>
         </section>
 
-        <section class="chapter" data-chapter aria-labelledby="bombilla-title">
+        <section class="chapter" data-chapter id="bombilla" aria-labelledby="bombilla-title">
           <div class="chapter__inner">
-            <p class="kicker">La colocación</p>
-            <h2 class="chapter__title" id="bombilla-title">Ahora, la bombilla</h2>
-            <p class="chapter__body">
-              Tapá la boca de la bombilla con el pulgar y entrala por el hueco hasta el fondo.
-              Apoyala contra la pared de yerba y recién ahí soltá.
-            </p>
-            <aside class="note">
-              <p class="note__label">Al margen</p>
-              <p class="note__text">
-                La bombilla no se revuelve. Si la movés después de cebar, el polvillo sube y el mate
-                se lava.
-              </p>
-            </aside>
+            <h2 class="chapter__title" id="bombilla-title">Ahora, la bombilla.</h2>
+            <p class="chapter__body">Colocala en la parte húmeda. Dejala quieta.</p>
           </div>
         </section>
 
-        <section class="chapter" data-chapter aria-labelledby="ceba-title">
+        <section class="chapter" data-chapter id="cebar" aria-labelledby="cebar-title">
           <div class="chapter__inner">
-            <p class="kicker">La ronda</p>
-            <h2 class="chapter__title" id="ceba-title">Cebá. Sin apuro</h2>
-            <p class="chapter__body">
-              Cebá cerca de la bombilla y siempre en el mismo lugar. Un chorro corto por vez: así el
-              agua empuja el sabor y no revuelve la yerba.
-            </p>
-            <aside class="note">
-              <p class="note__label">Al margen</p>
-              <p class="note__text">
-                La primera cebada se prueba o se descarta: es la más amarga. La segunda ya es el mate
-                de verdad.
-              </p>
-            </aside>
+            <h2 class="chapter__title" id="cebar-title">Cebá. Sin apuro.</h2>
+            <p class="chapter__body">Agua a 75–80 °C. Verté poco a poco en el mismo lugar.</p>
           </div>
         </section>
 
-        <section class="chapter chapter--last" data-chapter aria-labelledby="compartir-title">
+        <section class="chapter chapter--last" data-chapter id="compartir" aria-labelledby="compartir-title">
           <div class="chapter__inner">
-            <p class="kicker">Compartir</p>
-            <h2 class="chapter__title" id="compartir-title">El mejor paso: compartirlo</h2>
-            <p class="chapter__body">
-              Se pasa de mano en mano y siempre ceba la misma persona. El primero va para quien te
-              acompaña; el último, para el que ceba.
-            </p>
-            <aside class="note">
-              <p class="note__label">Al margen</p>
-              <p class="note__text">
-                Gracias, vuelta, gracias. La ronda se agradece de a uno: es la forma de decir que
-                está rico.
-              </p>
-            </aside>
-            <p class="closing" aria-hidden="true">Fin del manual. Empezá por el primero.</p>
+            <h2 class="chapter__title" id="compartir-title">El mejor paso: compartirlo.</h2>
+            <p class="chapter__body">Volvé a cebar y disfrutá la ronda.</p>
+            <button class="btn btn--secondary" id="restart" type="button">Otra ronda</button>
           </div>
         </section>
       </main>
 
+      <nav class="bottom-nav" aria-label="Navegación del ritual">
+        <button class="nav-btn nav-btn--prev" id="prev" type="button" aria-label="Sección anterior">↑ Anterior</button>
+        <button class="nav-btn nav-btn--next" id="next" type="button" aria-label="Sección siguiente">Seguí bajando ↓</button>
+      </nav>
+
+      <nav class="dot-rail" id="dot-rail" aria-label="Progreso del ritual"></nav>
+
       <div class="loader" id="loader" role="status" aria-live="polite">
         <div class="loader__inner">
-          <p class="loader__mark">mate<span aria-hidden="true">.</span></p>
+          <p class="loader__mark">ritual<span aria-hidden="true">.</span></p>
           <p class="loader__label" id="loader-label">Preparando la escena</p>
           <div class="loader__track"><span class="loader__bar" id="loader-bar"></span></div>
           <p class="loader__pct" id="loader-pct">0%</p>
@@ -179,8 +110,7 @@
 
     <noscript>
       <p class="noscript">
-        Este manual necesita JavaScript para mostrar la escena 3D. El texto de los seis gestos está
-        igual en la página.
+        Este ritual necesita JavaScript para la escena 3D. El texto completo está en la página.
       </p>
     </noscript>
 
