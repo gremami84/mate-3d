@@ -1,0 +1,19 @@
+{
+  "name": "mate-manual-3d",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Cómo cebar un buen mate — experiencia 3D interactiva paso a paso",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check:contrast": "node scripts/check-contrast.mjs"
+  },
+  "dependencies": {
+    "three": "^0.181.2"
+  },
+  "devDependencies": {
+    "vite": "^7.3.8"
+  }
+}
